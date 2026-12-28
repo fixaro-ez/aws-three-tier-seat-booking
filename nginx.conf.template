@@ -1,0 +1,17 @@
+server {
+  listen 8080;
+  root /usr/share/nginx/html;
+  location = /health { return 200 'ok'; }
+  location /api/ {
+    proxy_pass http://${API_HOST}:8080;
+    proxy_set_header X-Request-ID $request_id;
+    proxy_next_upstream error timeout http_502 http_503;
+    proxy_connect_timeout 3s;
+  }
+  location = /config.js {
+    default_type application/javascript;
+    add_header Cache-Control no-store;
+    return 200 'window.settings={pool:"${USER_POOL_ID}",client:"${CLIENT_ID}",domain:"${COGNITO_DOMAIN}"};';
+  }
+  location / { try_files $uri /index.html; }
+}
